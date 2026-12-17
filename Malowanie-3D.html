@@ -1,0 +1,669 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Światło na murawie · Pracownia materiałów 3D</title>
+<style>
+  :root{color-scheme:dark;--bg:#0e1518;--panel:#172125;--line:#334247;--muted:#b3c1c4;--fg:#f1f5f3;--key:#b7eb8c}
+  *{box-sizing:border-box}
+  body{margin:0;color:var(--fg);background:var(--bg);font:16px/1.5 system-ui,sans-serif}
+  main{max-width:1360px;padding:clamp(16px,3vw,44px);margin:auto}
+  header,.row,.reading,.spectrum,.menu{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  header{margin-bottom:24px}
+  h1,h2,p{margin:0}
+  h1{font-size:clamp(26px,3.8vw,42px);line-height:1.16;font-weight:630;letter-spacing:-.04em}
+  h2{font-size:18px;font-weight:570;letter-spacing:-.02em}
+  small,.note{font-size:14px;color:var(--muted)}
+  .overline{color:var(--key);font-size:12px;text-transform:uppercase;letter-spacing:.14em;font-weight:600;margin-bottom:6px}
+  .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(265px,28%);gap:20px;align-items:start}
+  .controls,.teach{padding:22px;border-radius:16px;background:var(--panel);border:1px solid var(--line)}
+  .controls{display:grid;gap:16px}
+  .teach{margin-top:22px}
+  .teach p{margin:6px 0 16px}
+  .modes{display:flex;gap:7px;flex-wrap:wrap;margin:15px 0 10px}
+  .spectrum{margin-top:18px;color:var(--muted);font-size:14px;flex-wrap:nowrap}
+  .spectrum canvas{flex:1;min-width:40px;height:20px;border-radius:4px}
+  #display{display:block;width:100%;height:auto;border-radius:14px}
+  #desc{min-height:3em;font-size:15px;color:var(--muted);max-width:86ch}
+  button{border:1px solid #46585f;border-radius:9px;background:transparent;color:inherit;font:inherit;font-size:14px;min-height:42px;padding:7px 13px;cursor:pointer}
+  button:hover{background:#26353a}
+  button[aria-pressed=true]{color:#102109;background:var(--key);border-color:var(--key);font-weight:620}
+  button:focus-visible,input:focus-visible{outline:2px solid #ffca6b;outline-offset:3px}
+  input[type=range]{width:100%;margin:3px 0 0;accent-color:var(--key);height:30px}
+  input[type=range]:disabled{opacity:.42}
+  output{color:var(--key);font-variant-numeric:tabular-nums}
+  .legend{border-top:1px solid var(--line);padding-top:14px}
+  .pal{display:grid;grid-template-columns:clamp(54px,8vw,120px) repeat(9,minmax(0,1fr));gap:7px;align-items:center}
+  .pal input{width:100%;height:44px;background:transparent;border:0;cursor:pointer;padding:0}
+  .pal input::-webkit-color-swatch{border:1px solid #ffffff3d;border-radius:5px}
+  .pal input::-moz-color-swatch{border:1px solid #ffffff3d;border-radius:5px}
+  .pal span{font-size:14px;color:var(--muted)}
+  .scale{margin-top:7px;display:flex;justify-content:space-between;gap:8px;padding-left:clamp(54px,8vw,120px);color:var(--muted);font-size:13px}
+  dialog{width:min(1060px,96%);height:90vh;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:18px;padding:20px}
+  dialog::backdrop{background:#000c}
+  dialog form{height:100%;display:flex;flex-direction:column;gap:16px}
+  pre{margin:0;padding:16px;background:#0a1013;color:#dfead8;border-radius:10px;font:14px/1.55 ui-monospace,monospace;overflow:auto;tab-size:2}
+  .doc{margin-top:24px;max-width:95ch}
+  .doc summary{cursor:pointer}
+  .doc p{margin-top:8px;color:var(--muted)}
+  @media(max-width:870px){
+    .split{grid-template-columns:minmax(0,1fr);gap:14px}
+    .controls{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+    .controls h2,.legend{grid-column:1/-1}
+    .teach,.controls{padding:16px}
+  }
+  @media(max-width:550px){
+    .pal{grid-template-columns:repeat(9,minmax(0,1fr));gap:3px}
+    .pal span{grid-column:1/-1}
+    .pal input{height:40px}
+    .scale{padding-left:0}
+    .menu{width:100%}
+    button{min-height:44px}
+    .spectrum{gap:7px;font-size:12px}
+  }
+</style>
+</head>
+<body>
+<main id="lab">
+  <header>
+    <div><p class="overline">Pracownia materiałów 3D</p><h1>Światło na murawie</h1></div>
+    <div class="menu"><small data-status aria-live="polite">Przygotowanie powierzchni…</small><button type="button" id="show">Pełny kod</button></div>
+  </header>
+  <div class="split">
+    <section aria-label="Scena i etapy renderowania">
+      <canvas data-scene id="display" width="1280" height="608" role="img" aria-label="Piłka na trawie"></canvas>
+      <div class="modes" role="group" aria-label="Etap renderowania">
+        <button type="button" data-mode="0" aria-pressed="false">Kolor bazowy</button>
+        <button type="button" data-mode="5" aria-pressed="false">Normalne</button>
+        <button type="button" data-mode="1" aria-pressed="false">Cieniowanie</button>
+        <button type="button" data-mode="2" aria-pressed="false">Cień</button>
+        <button type="button" data-mode="3" aria-pressed="true">Całość</button>
+        <button type="button" data-mode="4" aria-pressed="false">Komiks</button>
+      </div>
+      <p id="desc" aria-live="polite"></p>
+      <div class="spectrum">
+        <span>Strona zacieniona</span>
+        <canvas data-palette width="256" height="1" role="img" aria-label="Paleta oświetlenia wyliczona przez sieć RBF"></canvas>
+        <span>Pełne światło</span>
+      </div>
+    </section>
+    <aside class="controls">
+      <h2>Oświetlenie i materiał</h2>
+      <div>
+        <div class="reading"><label for="az">Kierunek światła</label><output data-number="direction" for="az">-74°</output></div>
+        <input id="az" data-input="direction" type="range" min="-145" max="145" value="-74">
+      </div>
+      <div>
+        <div class="reading"><label for="el">Wysokość słońca</label><output data-number="elevation" for="el">36°</output></div>
+        <input id="el" data-input="elevation" type="range" min="15" max="85" value="36">
+      </div>
+      <div>
+        <div class="reading"><label for="wet">Wilgotność</label><output data-number="moisture" for="wet">32%</output></div>
+        <input id="wet" data-input="moisture" type="range" min="0" max="100" value="32">
+      </div>
+      <p class="note legend">Przy kącie 0° słońce świeci od strony kamery. Wartości ujemne przesuwają je w lewo. Powyżej 90° lub poniżej −90° światło pada zza piłki.</p>
+    </aside>
+  </div>
+  <section class="teach">
+    <div class="row"><h2>Próbki barw dla sieci RBF</h2><button id="reset" type="button">Przywróć barwy</button></div>
+    <p class="note">Wybierz kolor próbki. Model ponownie dopasuje 256 odcieni palety. Najłatwiej zobaczysz zmianę w widoku „Cieniowanie” przy wilgotności 0% dla pierwszego rzędu i 100% dla drugiego.</p>
+    <div class="pal" id="samples"></div>
+    <div class="scale"><span>Od światła</span><span>Prostopadle</span><span>Ku światłu</span></div>
+  </section>
+  <details class="doc">
+    <summary>Co robi model i co oblicza shader?</summary>
+    <p>Sieć RBF ma 18 neuronów z funkcjami Gaussa. Z ręcznie ustawionych przykładów dopasowuje zależność między nachyleniem powierzchni względem światła, wilgotnością a barwą oświetlenia. Przy zmianie wilgotności przygotowuje nową paletę. Obrót słońca zmienia indeksy odczytywane z tej samej palety.</p>
+    <p>Shader mnoży kolor materiału przez odpowiednią barwę oświetlenia. Sprawdza też, czy promień z trawy do słońca przecina kulę. Miękkość cienia, przyciemnienie przy styku z murawą, zielony odblask od ziemi i połysk są przybliżeniami artystycznymi. W trybie komiksowym dodatkowo ogranicza liczbę tonów i nakłada kreskowanie.</p>
+    <p>Scena i kamera pozostają nieruchome. Położenia oraz normalne powstają na CPU przy uruchomieniu. Warstwa oświetlenia działa w WebGL 2 lub na CPU, jeśli przeglądarka nie udostępnia WebGL 2. Wszystkie obliczenia są lokalne. Zmiany próbek trwają do odświeżenia strony.</p>
+  </details>
+</main>
+<dialog id="source"><form method="dialog">
+  <div class="row"><h2>Pełny kod źródłowy</h2><button value="close">Zamknij</button></div>
+  <pre><code id="listing"></code></pre>
+</form></dialog>
+<script>
+'use strict';
+/*
+ * Piłka na murawie • demonstracja cieniowania
+ * Osie świata: X w prawo, Y do góry, Z w stronę widza.
+ * Odległości mierzymy w promieniach piłki. Środek piłki to (0,0,0).
+ */
+function createPainter(canvas, preferGPU = true) {
+  const W = canvas.width, H = canvas.height;
+  const size = W * H, pos = new Float32Array(4 * size);
+  const normal = new Uint8ClampedArray(4 * size);
+  const base = new Uint8ClampedArray(4 * size);
+  const ramp = new Uint8ClampedArray(4 * 256);
+  const {sqrt, sin, cos, exp, floor, abs, max, min, pow, PI} = Math;
+  const clamp = x => min(1, max(0, x));
+  const mix = (x, y, a) => x + (y - x) * a;
+  function smooth(a, b, x) {
+    const t = clamp((x - a) / (b - a));
+    return t * t * (3 - 2 * t);
+  }
+  let seed = 53871;
+  function rand() {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  }
+
+  // 1. Przykłady odpowiedzi materiału na światło.
+  // Każdy wiersz podaje N·L oraz kolory RGB suchej i mokrej białej łaty.
+  // Barwy dobrane ręcznie, w umownej przestrzeni wyświetlacza.
+  const swatches = [
+    [-1.00,  65, 81,106,    39, 57, 82],
+    [-0.73,  79, 98,127,    51, 72,103],
+    [-0.46,  93,115,144,    62, 86,118],
+    [-0.23, 106,128,156,    76,100,131],
+    [-0.04, 124,145,169,    93,116,143],
+    [ 0.12, 171,177,183,   131,146,160],
+    [ 0.35, 213,209,196,   175,177,173],
+    [ 0.65, 239,231,211,   206,201,187],
+    [ 1.00, 255,249,230,   231,224,208]
+  ];
+  // Sieć RBF z 18 neuronami Gaussa. Wagi wyjściowe RGB dopasowujemy
+  // rozwiązując układ liniowy z niewielką regularyzacją, raz przy starcie.
+  const samples = swatches.flatMap(row => [0,1].map(m =>
+    [row[0], m, ...row.slice(1 + 3*m, 4 + 3*m)]));
+  const basis = (x, w, p) => exp(-0.5 * (((x-p[0])/0.25)**2 + ((w-p[1])/0.70)**2));
+  function activations(x,w) {
+    const r = samples.map(p => basis(x,w,p));
+    const s = r.reduce((a,b) => a+b, 0);
+    return r.map(y => y/s);
+  }
+  function fit() {
+    const a = samples.map(p => [...activations(p[0],p[1]), ...p.slice(2)]);
+    const n = a.length;
+    for (let i=0; i<n; i++) a[i][i] += 0.0001;
+    for (let i=0; i<n; i++) {
+      let best = i;
+      for (let j=i+1; j<n; j++) if (abs(a[j][i]) > abs(a[best][i])) best=j;
+      [a[i],a[best]] = [a[best],a[i]];
+      const pivot=a[i][i];
+      if (abs(pivot)<1e-10) throw Error('Powtórzona próbka koloru');
+      for (let k=i; k<n+3; k++) a[i][k] /= pivot;
+      for (let j=0; j<n; j++) {
+        if (j===i) continue;
+        const t=a[j][i];
+        for (let k=i; k<n+3; k++) a[j][k] -= t*a[i][k];
+      }
+    }
+    return a.map(row => row.slice(n));
+  }
+  let weights = fit();
+  function setSwatch(index, rgb) {
+    if(!Number.isInteger(index) || !samples[index] || rgb.length!==3 ||
+       !rgb.every(v=>Number.isFinite(v) && v>=0 && v<=255)) throw Error('Niepoprawna barwa');
+    samples[index].splice(2, 3, ...rgb);
+    weights=fit();
+    lastWet=-1;
+  }
+  function swatchList() { return samples.map(p=>p.slice()); }
+  function predict(x, wet) {
+    const h = activations(x, wet);
+    return [0,1,2].map(c => h.reduce((sum,v,i) => sum + v*weights[i][c], 0));
+  }
+  function palette(wet) {
+    for(let i=0; i<256; i++) ramp.set([...predict(2*i/255-1, wet),255], 4*i);
+  }
+
+  // 2. Bufory widocznych punktów, normalnych i kolorów bez oświetlenia.
+  // Nieruchoma kamera pozwala je przygotować tylko raz.
+  const D = 7.7, sy = 0.445, cz = sqrt(1-sy*sy);
+  const eye = [0, sy*D, cz*D];
+  const focal = D*H/3.03, ox=0.468*W, oy=0.446*H;
+  function write(i,x,y,z,ball,nx,ny,nz,r,g,b,gloss) {
+    pos[i]=x; pos[i+1]=y; pos[i+2]=z; pos[i+3]=ball;
+    const k=127.5/sqrt(nx*nx+ny*ny+nz*nz);
+    normal[i]=127.5+nx*k; normal[i+1]=127.5+ny*k; normal[i+2]=127.5+nz*k;
+    normal[i+3]=255;
+    base[i]=r; base[i+1]=g; base[i+2]=b; base[i+3]=gloss;
+  }
+  // Murawa i farba linii leżą w świecie 3D. Źdźbła rysujemy od tyłu do przodu.
+  function turf() {
+    for (let row=0; row<H+Math.ceil(H*.09); row++) {
+      const v=(oy-row-0.5)/focal;
+      const t=(eye[1]+1)/(sy-cz*v);
+      const z=eye[2]-(cz+sy*v)*t, scale=focal/t;
+      for (let col=0; col<W; col++) {
+        const x=(col+0.5-ox)/scale;
+        const stripe=abs((z+2.34+0.63*x)*0.846);
+        const line=1-smooth(.335,.39,stripe+(rand()-.5)*.084);
+        const mown=sin(2.4*x+z*0.68)>0 ? 1 : .91;
+        const tuft=sin(11*x+2*z)*sin(21*z+5*x);
+        const patch=sin(2.6*x+2*z)*cos(3*x-4.8*z);
+        const a=mown*(.94+.08*tuft+.05*sin(42*x+11*z)+.06*sin(8*z+3*x)+.075*patch);
+        const olive=rand(), green=rand();
+        const r=a*mix(49+51*olive+6*patch,221,line);
+        const g=a*mix(124+50*green+12*olive,230,line);
+        const b=a*mix(42+32*green,207,line);
+        const dim=.52+.44*rand();
+        if (row<H) write(4*(row*W+col),x,-1,z,0,rand()-.5,1,rand()-.5,r*dim,g*dim,b*dim,80);
+        if (rand() > min(.72, 0.32*H/(3.1*scale))) continue;
+        const blade=(.04+.12*rand())*scale;
+        const lean=(rand()-.53)*1.12, bend=(rand()-.5)*.54;
+        const dz=(rand()-.5)*.75;
+        const width=max(.52, scale*(.0035+.006*rand()));
+        const nx=rand()-.5-lean*.55, nz=(rand()-.5)*.9;
+        const strength=.76+rand()*.65, spec=45+rand()*185;
+        for (let j=0; j<blade; j++) {
+          const y=row-j;
+          if(y<0) break;
+          if(y>=H) continue;
+          const q=j/blade, dx=j*(lean+bend*q), cx=col+dx;
+          const k=width*(1-.83*q);
+          const light=strength*(.52+.56*q);
+          const start=max(0,Math.ceil(cx-k)), end=min(W-1,floor(cx+k));
+          for (let xx=start; xx<=end; xx++) {
+            const i=4*(y*W+xx);
+            write(i,x+dx/scale,-1+j/scale,z+dz*j/scale,0,nx+bend*q,.98,nz+q*.14,
+              r*light,g*light,b*light,spec);
+          }
+        }
+      }
+    }
+  }
+
+  // 3. Panele piłki. Kierunki 12 wierzchołków i 20 ścian dwudziestościanu
+  // wyznaczają pięciokąty i sześciokąty po ścięciu jego narożników.
+  function football() {
+    const phi=(1+sqrt(5))/2, vertices=[], faces=[];
+    const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+    const unit=a=>a.map(x=>x/sqrt(dot(a,a)));
+    const rot=(x,y,t)=>[x*cos(t)-y*sin(t), x*sin(t)+y*cos(t)];
+    function add(x,y,z) {
+      [y,z]=rot(y,z,-.11);
+      [z,x]=rot(z,x,-.21);
+      [x,y]=rot(x,y,.135);
+      vertices.push(unit([x,y,z]));
+    }
+    for (const a of [-1,1]) for (const b of [-phi,phi]) {
+      add(0,a,b); add(a,b,0); add(b,0,a);
+    }
+    const dp=(2+1/sqrt(5))/3, dh=sqrt((1+2/sqrt(5))/3);
+    for(const v of vertices) faces.push(v.map(x=>x/dp));
+    for (let i=0;i<12;i++) for (let j=i+1;j<12;j++) for(let k=j+1;k<12;k++) {
+      const a=vertices[i],b=vertices[j],c=vertices[k];
+      if(min(dot(a,b),dot(b,c),dot(c,a))<.44) continue;
+      faces.push(unit(a.map((x,h)=>x+b[h]+c[h])).map(x=>x/dh));
+    }
+    const radius=focal/sqrt(D*D-1);
+    const dirs=faces.map(a=>faces.map(b=>{
+      const d=a.map((x,i)=>x-b[i]), len=sqrt(dot(d,d)) || 1;
+      return [d[0]/len,d[1]/len,d[2]/len,len];
+    }));
+    for (let row=max(0,floor(oy-radius)); row<min(H,oy+radius); row++) {
+      const v=(oy-row-.5)/focal;
+      for (let col=max(0,floor(ox-radius)); col<min(W,ox+radius); col++) {
+        const u=(col+.5-ox)/focal;
+        const h=1-(D*D-1)*(u*u+v*v);
+        if(h<=0) continue;
+        const t=(D-sqrt(h))/(1+u*u+v*v);
+        const x=u*t, y=eye[1]+(v*cz-sy)*t, z=eye[2]-(cz+v*sy)*t;
+        const i=4*(row*W+col);
+        if(y<-.735 && pos[i+1]+.085>y && pos[i+2]>z) continue;
+        let f=0, s=0, top=-Infinity, second=-Infinity;
+        for (let j=0;j<faces.length;j++) {
+          const p=faces[j], a=x*p[0]+y*p[1]+z*p[2];
+          if (a>top) { second=top; s=f; top=a; f=j; }
+          else if(a>second) { second=a; s=j; }
+        }
+        const edge=dirs[f][s], d=(top-second)/edge[3];
+        const seam=smooth(.001,.010,d);
+        const roll=.48*exp(-((d-.010)**2)/.00012)+.047*exp(-d*17);
+        const grain=rand()-.5, grain2=rand()-.5;
+        const l=(.32+.68*seam)*(.956+.075*grain+.045*grain2);
+        let r=248, g=247, b=238;
+        if(f<12) {
+          r=24; g=33; b=49;
+          const band=smooth(.024,.031,d)*(1-smooth(.039,.046,d));
+          r+=band*18; g+=band*111; b+=band*97;
+        }
+        const bevel=1-.12*(1-smooth(.01,.03,d));
+        write(i,x,y,z,1,x-edge[0]*roll+grain*.035,y-edge[1]*roll+grain2*.035,z-edge[2]*roll,
+              r*l*bevel,g*l*bevel,b*l*bevel,seam*(190+grain*84));
+      }
+    }
+  }
+  // Głębia ostrości. Dalsza murawa jest mniej szczegółowa od piłki.
+  function depthOfField() {
+    const scratch=new Uint8ClampedArray(base.length);
+    for(const src of [base,normal]) {
+      for(let pass=0; pass<2; pass++) {
+        const input=pass===0 ? src:scratch;
+        const output=pass===0 ? scratch:src;
+        for(let y=0;y<H;y++) {
+          const t=y/H;
+          const blur=1-smooth(.02,.53,t)+.45*smooth(.85,1,t);
+          const radius=Math.round(blur*H/212);
+          if(radius===0) {
+            output.set(input.subarray(y*4*W,(y+1)*4*W),y*4*W);
+            continue;
+          }
+          for(let x=0;x<W;x++) {
+            const i=4*(y*W+x);
+            const reach=pass===0 ? min(x,W-x-1,radius) : min(y,H-y-1,radius);
+            const stride=pass===0 ? 4:4*W;
+            const blend=.82*blur;
+            for(let c=0;c<3;c++) {
+              let s=input[i+c];
+              for(let k=1;k<=reach;k++) s+=input[i+c-k*stride]+input[i+c+k*stride];
+              output[i+c]=mix(input[i+c],s/(1+2*reach),blend);
+            }
+            output[i+3]=input[i+3];
+          }
+        }
+      }
+    }
+  }
+  turf();
+  depthOfField();
+  football();
+
+  // 4. Shader pełnoekranowy. Ruch słońca zmienia tylko kierunek światła.
+  const vertex = `#version 300 es
+  void main() {
+    vec2 p = vec2(gl_VertexID == 1 ? 3.0 : -1.0, gl_VertexID == 2 ? 3.0 : -1.0);
+    gl_Position = vec4(p,0.0,1.0);
+  }`;
+  const fragment = `#version 300 es
+  precision highp float;
+  precision highp int;
+  uniform highp sampler2D positions;
+  uniform sampler2D normals, colors, palette;
+  uniform vec3 light, eye;
+  uniform float wet;
+  uniform int mode;
+  out vec4 pixel;
+  void main() {
+    ivec2 size = textureSize(colors,0);
+    ivec2 uv = ivec2(int(gl_FragCoord.x),size.y-1-int(gl_FragCoord.y));
+    vec4 point = texelFetch(positions,uv,0);
+    vec3 P = point.xyz;
+    bool ball = point.w > 0.5;
+    vec3 N = normalize(texelFetch(normals,uv,0).rgb*2.0-1.0);
+    vec4 material = texelFetch(colors,uv,0);
+    vec3 color = material.rgb;
+    if (mode==0) {pixel=vec4(color,1.0);return;}
+    if (mode==5) {pixel=vec4(.5+.5*N,1.0);return;}
+
+    // Widoczność słońca. Odległość środka kuli od półprostej P + t*L.
+    float t = max(0.0,-dot(P,light));
+    float edge = length(P+t*light)-1.0;
+    float penumbra = 0.006+0.073*t;
+    float visible = ball ? 1.0 : smoothstep(-penumbra,penumbra,edge);
+    float contact = ball ? 1.0 : 0.40+0.60*smoothstep(0.08,1.34,length(P.xz));
+    if(mode==2) {
+      vec3 shadow = mix(vec3(0.31,0.39,0.51),vec3(1),visible);
+      pixel=vec4(color*contact*shadow,1); return;
+    }
+
+    // Iloczyn skalarny daje współrzędną na palecie wyliczonej przez RBF.
+    float nl = clamp(dot(N,light),-1.0,1.0);
+    float tone = nl;
+    if(mode==4) tone=nl<-.25 ? -.75 : (nl<.12 ? -.16 : (nl<.59 ? .32 : .96));
+    int index=int(floor(127.5*(tone+1.0)+0.5));
+    vec3 lit=texelFetch(palette,ivec2(index,0),0).rgb;
+    if(mode==1) {pixel=vec4(color*lit,1.0);return;}
+    if(mode==4) visible=step(.5,visible);
+    vec3 ambient=vec3(.29,.385,.48)*(1.0-.18*wet);
+    vec3 diffuse=color*mix(ambient,lit,visible)*contact;
+    vec3 V=normalize(eye-P);
+    if(ball) {
+      float low=smoothstep(.22,1.0,-P.y);
+      diffuse*=mix(vec3(1),vec3(.58,.78,.42),low);
+      diffuse+=color*vec3(.026,.09,.015)*low;
+    }
+    // Połysk. Woda zawęża i wzmacnia refleks na powierzchni piłki.
+    vec3 H=normalize(light+V);
+    float nh=clamp(dot(N,H),0.0,1.0);
+    float power=ball ? mix(22.0,205.0,wet) : mix(12.0,51.0,wet);
+    float gain=ball ? (.105+1.1*wet*wet) : (.008+.135*wet*wet);
+    float spec=pow(nh,power)*gain*material.a*visible*smoothstep(.0,.16,nl);
+    float fresnel=pow(1.0-clamp(dot(N,V),0.0,1.0),3.0);
+    float sky=ball ? fresnel*(.025+.15*wet)*smoothstep(-.8,.4,P.y) : 0.0;
+    if(mode==4) {
+      spec=spec>.07 ? .27 : 0.0;
+      sky=0.0;
+      if(ball && dot(P,V)<.195) diffuse=vec3(.027,.051,.081);
+      if(ball && nl<.06 && (uv.x+uv.y*2)%12<2) diffuse*=.64;
+      if(!ball) diffuse=floor(diffuse*9.0+.5)/9.0;
+    }
+    vec3 rgb=sqrt(diffuse*diffuse+spec*vec3(1,.96,.85)+sky*vec3(.63,.82,1));
+    pixel=vec4(rgb,1.0);
+  }`;
+
+  function gpuDriver() {
+    const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,preserveDrawingBuffer:true});
+    if(!gl) return null;
+    const program=gl.createProgram();
+    function attach(type,code) {
+      const sh=gl.createShader(type);
+      gl.shaderSource(sh,code);
+      gl.compileShader(sh);
+      if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(sh));
+      gl.attachShader(program,sh);
+      gl.deleteShader(sh);
+    }
+    attach(gl.VERTEX_SHADER,vertex);
+    attach(gl.FRAGMENT_SHADER,fragment);
+    gl.linkProgram(program);
+    if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
+    gl.useProgram(program);
+    const loc=name=>gl.getUniformLocation(program,name);
+    function texture(slot,name,w,h,data,isFloat=false) {
+      gl.activeTexture(gl.TEXTURE0+slot);
+      gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+      for (const prop of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])
+        gl.texParameteri(gl.TEXTURE_2D,prop,gl.NEAREST);
+      gl.texImage2D(gl.TEXTURE_2D,0,isFloat ? gl.RGBA32F:gl.RGBA8,w,h,0,gl.RGBA,
+        isFloat ? gl.FLOAT:gl.UNSIGNED_BYTE,isFloat ? data:new Uint8Array(data.buffer));
+      gl.uniform1i(loc(name),slot);
+    }
+    texture(0,'positions',W,H,pos,true);
+    texture(1,'normals',W,H,normal);
+    texture(2,'colors',W,H,base);
+    texture(3,'palette',256,1,ramp);
+    gl.uniform3fv(loc('eye'),eye);
+    const l=loc('light'), m=loc('mode'), w=loc('wet');
+    return (light,mode,wet,changed)=>{
+      if(changed) gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,256,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(ramp.buffer));
+      gl.uniform3fv(l,light);
+      gl.uniform1i(m,mode);
+      gl.uniform1f(w,wet);
+      gl.drawArrays(gl.TRIANGLES,0,3);
+    };
+  }
+
+  // 5. Odpowiednik CPU, kiedy sterownik lub przeglądarka nie udostępnia WebGL 2.
+  function cpuDriver() {
+    const ctx=canvas.getContext('2d',{alpha:false});
+    const frame=ctx.createImageData(W,H), out=frame.data;
+    const skyRGB=[.63,.82,1], sunRGB=[1,.96,.85], bounce=[.026,.09,.015];
+    const turfRGB=[.58,.78,.42], inkRGB=[.027,.051,.081];
+    const shadeRGB=[.31,.39,.51], air=[.29,.385,.48];
+    return (light,mode,wet)=>{
+      if(mode===0 || mode===5) {
+        out.set(mode===5 ? normal:base);
+        for(let i=3;i<out.length;i+=4) out[i]=255;
+        ctx.putImageData(frame,0,0);
+        return;
+      }
+      const [lx,ly,lz]=light;
+      for(let i=0;i<pos.length;i+=4) {
+        const x=pos[i], y=pos[i+1], z=pos[i+2], ball=pos[i+3]>.5;
+        let nx=normal[i]-127.5,ny=normal[i+1]-127.5,nz=normal[i+2]-127.5;
+        const inv=1/sqrt(nx*nx+ny*ny+nz*nz);
+        nx*=inv; ny*=inv; nz*=inv;
+        const t=max(0,-(x*lx+y*ly+z*lz));
+        const edge=sqrt((x+t*lx)**2+(y+t*ly)**2+(z+t*lz)**2)-1;
+        const pen=.006+.073*t;
+        let vis=ball ? 1:smooth(-pen,pen,edge);
+        const contact=ball ? 1:.4+.6*smooth(.08,1.34,sqrt(x*x+z*z));
+        out[i+3]=255;
+        if(mode===2) {
+          for(let c=0;c<3;c++) out[i+c]=base[i+c]*contact*mix(shadeRGB[c],1,vis);
+          continue;
+        }
+        const nl=min(1,max(-1,nx*lx+ny*ly+nz*lz));
+        const tone=mode!==4 ? nl : nl<-.25 ? -.75 : nl<.12 ? -.16 : nl<.59 ? .32:.96;
+        const idx=4*floor(127.5*(tone+1)+.5);
+        if(mode===1) {
+          for(let c=0;c<3;c++) out[i+c]=base[i+c]*ramp[idx+c]/255;
+          continue;
+        }
+        if(mode===4) vis=vis<.5 ? 0:1;
+        let vx=-x,vy=eye[1]-y,vz=eye[2]-z;
+        const iv=1/sqrt(vx*vx+vy*vy+vz*vz);
+        vx*=iv; vy*=iv; vz*=iv;
+        const hx=lx+vx, hy=ly+vy, hz=lz+vz;
+        const nh=clamp((nx*hx+ny*hy+nz*hz)/sqrt(hx*hx+hy*hy+hz*hz));
+        const power=ball ? mix(22,205,wet):mix(12,51,wet);
+        const gain=ball ? .105+1.1*wet*wet:.008+.135*wet*wet;
+        let spec=pow(nh,power)*gain*base[i+3]/255*vis*smooth(0,.16,nl);
+        const fresnel=(1-clamp(nx*vx+ny*vy+nz*vz))**3;
+        let sky=ball ? fresnel*(.025+.15*wet)*smooth(-.8,.4,y):0;
+        const low=smooth(.22,1,-y);
+        if(mode===4) {spec=spec>.07 ? .27:0; sky=0;}
+        for(let c=0;c<3;c++) {
+          const color=base[i+c]/255, lit=ramp[idx+c]/255;
+          let surface=color*mix(air[c]*(1-.18*wet),lit,vis)*contact;
+          if(ball) surface=surface*mix(1,turfRGB[c],low)+color*bounce[c]*low;
+          if(mode===4) {
+            if(ball && x*vx+y*vy+z*vz<.195) surface=inkRGB[c];
+            if(ball && nl<.06 && ((i/4)%W+floor(i/(4*W))*2)%12<2) surface*=.64;
+            if(!ball) surface=floor(surface*9+.5)/9;
+          }
+          out[i+c]=255*sqrt(surface*surface+spec*sunRGB[c]+sky*skyRGB[c]);
+        }
+      }
+      ctx.putImageData(frame,0,0);
+    };
+  }
+  let driver=preferGPU ? gpuDriver():null;
+  const gpu=!!driver;
+  if(!driver) driver=cpuDriver();
+  let lastWet=-1;
+  function paint(azimuth, elevation, wetness, layer) {
+    const a=azimuth*PI/180, b=elevation*PI/180;
+    const light=[sin(a)*cos(b),sin(b),cos(a)*cos(b)];
+    const wet=clamp(wetness/100);
+    const changed=wet!==lastWet;
+    if(changed) palette(wet);
+    driver(light,layer,wet,changed);
+    lastWet=wet;
+  }
+  return {paint,gpu,ramp,setSwatch,swatchList};
+}
+function attachPanel(root) {
+  const q = s=>root.querySelector(s);
+  let canvas=q('canvas[data-scene]');
+  const fields=['direction','elevation','moisture'].map(id=>q('[data-input="'+id+'"]'));
+  const outputs=['direction','elevation','moisture'].map(id=>q('[data-number="'+id+'"]'));
+  const buttons=Array.from(root.querySelectorAll('button[data-mode]'));
+  const gradient=q('canvas[data-palette]').getContext('2d');
+  const status=q('[data-status]');
+  let mode=3, engine, pending=false;
+  if (root.clientWidth<460) {canvas.width=848; canvas.height=508;}
+  function start(gpu) {
+    try { engine=createPainter(canvas,gpu); }
+    catch(error) {
+      if(!gpu) throw error;
+      console.warn('Przełączam renderowanie na CPU.',error);
+      const next=canvas.cloneNode(false);
+      canvas.replaceWith(next);
+      canvas=next;
+      engine=createPainter(canvas,false);
+    }
+    if(engine.gpu) canvas.addEventListener('webglcontextlost',event=>{
+      event.preventDefault();
+      const colors=engine.swatchList();
+      const next=canvas.cloneNode(false);
+      canvas.replaceWith(next);
+      canvas=next;
+      start(false);
+      colors.forEach((v,i)=>engine.setSwatch(i,v.slice(2)));
+      redraw();
+    },{once:true});
+  }
+  function render() {
+    pending=false;
+    const [a,e,w]=fields.map(f=>Number(f.value));
+    engine.paint(a,e,w,mode);
+    const palette=gradient.createImageData(256,1);
+    palette.data.set(engine.ramp);
+    gradient.putImageData(palette,0,0);
+    const side=a<0?'z lewej':a>0?'z prawej':'z przodu';
+    const layer=buttons.find(b=>Number(b.dataset.mode)===mode).textContent;
+    canvas.setAttribute('aria-label',layer+'. Piłka na murawie. Słońce '+side+', wysokość '+e+'°. Wilgotność '+w+'%.');
+    status.textContent=layer+'. '+(engine.gpu?'WebGL 2':'CPU');
+  }
+  function redraw() {
+    outputs.forEach((o,i)=>{o.textContent=fields[i].value+(i===2?'%':'°');});
+    fields.forEach((f,i)=>{f.disabled=mode===0 || mode===5 || (mode===2 && i===2);});
+    if(!pending) {pending=true; requestAnimationFrame(render);}
+  }
+  for(const field of fields) field.addEventListener('input',redraw);
+  for(const button of buttons) button.addEventListener('click',()=>{
+    mode=Number(button.dataset.mode);
+    for(const b of buttons) b.setAttribute('aria-pressed',String(b===button));
+    redraw();
+  });
+  start(true);
+  render();
+  return {
+    samples:()=>engine.swatchList(),
+    change:(i,rgb)=>{engine.setSwatch(i,rgb);redraw();}
+  };
+}
+document.addEventListener('DOMContentLoaded',()=>{
+  const q=id=>document.getElementById(id);
+  const original='<!doctype html>'+String.fromCharCode(10)+document.documentElement.outerHTML;
+  q('show').addEventListener('click',()=>{
+    q('listing').textContent=original;
+    q('source').showModal();
+  });
+  const scene=attachPanel(q('lab'));
+  const description=[
+    'Stały wzór materiału obejmuje 12 pięciokątów, 20 sześciokątów i linię na murawie. Obrót światła nie zmienia tych kolorów.',
+    'Każdy widoczny punkt wybiera odcień z palety według kąta padania światła. Tu widać cieniowanie bez cienia rzucanego na trawę i bez połysku.',
+    'Punkty trawy, z których piłka zasłania słońce, są przyciemnione. Podnieś słońce, aby skrócić cień.',
+    'Wszystkie warstwy razem. Zwiększ wilgotność i przesuń światło, aby zobaczyć, jak węższy refleks przesuwa się po łatach.',
+    'Ta sama geometria z czterema tonami światła na piłce, wyraźnym konturem i kreskowaniem po zacienionej stronie.',
+    'Kolory kodują kierunki powierzchni. Czerwony odpowiada osi X, zielony osi Y, a niebieski osi Z. Zagięcia przy szwach wpływają na połysk.'
+  ];
+  q('desc').textContent=description[3];
+  for(const button of document.querySelectorAll('button[data-mode]')) {
+    button.addEventListener('click',()=>q('desc').textContent=description[Number(button.dataset.mode)]);
+  }
+  const initial=scene.samples(), controls=[];
+  const toHex=rgb=>'#'+rgb.map(v=>v.toString(16).padStart(2,'0')).join('');
+  for(let m=0;m<2;m++) {
+    const label=document.createElement('span');
+    label.textContent=m ? 'Mokro':'Sucho';
+    q('samples').append(label);
+    for(let j=0;j<9;j++) {
+      const i=2*j+m;
+      const picker=document.createElement('input');
+      picker.type='color';
+      picker.value=toHex(initial[i].slice(2));
+      picker.setAttribute('aria-label',label.textContent+', próbka '+(j+1)+' z 9');
+      picker.addEventListener('input',()=>{
+        const rgb=[1,3,5].map(k=>parseInt(picker.value.slice(k,k+2),16));
+        scene.change(i,rgb);
+      });
+      controls[i]=picker;
+      q('samples').append(picker);
+    }
+  }
+  q('reset').addEventListener('click',()=>{
+    initial.forEach((v,i)=>{
+      controls[i].value=toHex(v.slice(2));
+      scene.change(i,v.slice(2));
+    });
+  });
+});
+</script>
+</body>
+</html>
